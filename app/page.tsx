@@ -1,71 +1,61 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import PrivateProjects from "@/components/PrivateProjects";
 import ProjectCard from "@/components/ProjectCard";
-import { getSession } from "@/lib/session";
-import { STATUS_ORDER, type Project } from "@/types/project";
+import { getPublicProjects, sortProjects } from "@/lib/projects-server";
+import { CONTACT_EMAIL, RESUME_URL, SITE_DESC, SITE_NAME, SITE_URL } from "@/lib/site";
+import { STATUS_LABEL } from "@/types/project";
+
+export const metadata: Metadata = {
+  title: { absolute: `${SITE_NAME}｜个人项目与技术实践` },
+  description: SITE_DESC,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    title: `${SITE_NAME}｜个人项目与技术实践`,
+    description: SITE_DESC,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+  },
+};
 
 export default function HomePage() {
-  const [projects, setProjects] = useState<Project[] | null>(null);
-  const [authed, setAuthed] = useState(false);
-  const [error, setError] = useState("");
+  const projects = sortProjects(getPublicProjects());
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const isAuthed = getSession();
-        if (!cancelled) setAuthed(isAuthed);
-
-        // 1) 公开数据（MVP / 完整版）——所有人都能读
-        const pubRes = await fetch("/projects.public.json", { cache: "no-store" });
-        if (!pubRes.ok) throw new Error("public data");
-        const pub = (await pubRes.json()) as Project[];
-
-        // 2) 已登录：再加载私密数据（立项 / 功能开发）
-        let all = [...pub];
-        if (isAuthed) {
-          const privRes = await fetch("/projects.private.json", { cache: "no-store" });
-          if (privRes.ok) {
-            const priv = (await privRes.json()) as Project[];
-            all = [...pub, ...priv];
-          }
-        }
-
-        all.sort(
-          (a, b) =>
-            STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
-            new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-        );
-        if (!cancelled) setProjects(all);
-      } catch {
-        if (!cancelled) setError("数据加载失败，请稍后刷新重试。");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  if (error) return <div className="container"><div className="empty">{error}</div></div>;
-  if (!projects) return <div className="container"><div className="loading">加载中…</div></div>;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    description: SITE_DESC,
+    url: SITE_URL,
+    inLanguage: "zh-CN",
+  };
 
   return (
     <div className="container">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
       <section className="hero">
-        <h1>我的项目作品集</h1>
-        <p>这里展示我完成的项目：进度、技术方案、配套平台链路与后续计划。</p>
-        {authed && <p style={{ color: "var(--accent)", fontSize: 13 }}>已登录：当前展示全部项目（含开发中）。</p>}
-        {!authed && <p style={{ fontSize: 13 }}>未登录：仅展示已完成 MVP 及之后的项目。开发中的项目需要登录后查看。</p>}
+        <h1>{SITE_NAME}</h1>
+        <p>
+          这里长期记录我做过、正在做的个人项目：每个项目都会写清它的背景与目标、技术选型的原因、开发过程中遇到的问题和解决方式、当前进度与后续计划，并附上可查看的界面截图与源码/文档链接。
+        </p>
+        <p className="hero-sub">
+          目前收录 {projects.length} 个已完成的公开项目，涵盖个人效率工具、儿童教育与游戏化学习等方向；开发中的项目在完成 MVP
+          之前不对外展示。
+        </p>
       </section>
 
       <div className="section-title">
-        <span>{authed ? "全部项目" : "公开项目"}</span>
+        <span>公开项目</span>
         <span className="note">{projects.length} 个</span>
       </div>
 
       {projects.length === 0 ? (
-        <div className="empty">暂无项目，请登录后在后台添加。</div>
+        <div className="empty">暂时还没有公开项目。</div>
       ) : (
         <div className="grid">
           {projects.map((p) => (
@@ -73,6 +63,32 @@ export default function HomePage() {
           ))}
         </div>
       )}
+
+      <PrivateProjects />
+
+      <section className="home-about">
+        <h2>关于这个站</h2>
+        <p>
+          这是一个纯静态的个人项目展示站，用 Next.js
+          导出为静态文件后托管在腾讯 EdgeOne，源码放在 GitHub。项目数据以 JSON
+          形式随站点发布，页面不依赖任何后端服务，也没有数据库，因此打开速度快、维护成本低。
+        </p>
+        <p>
+          站内的项目按进度分为
+          “{STATUS_LABEL.INIT} / {STATUS_LABEL.DEV} / {STATUS_LABEL.MVP} /{" "}
+          {STATUS_LABEL.FULL_RELEASE}” 四档，只有到达 MVP
+          及之后的项目才会公开；每个项目详情页都包含进度、完成度、开发工具、截图与相关链接。
+        </p>
+        <p>
+          更多背景可以看 <Link href="/about/">关于我</Link>，隐私与 Cookie
+          说明见 <Link href="/privacy/">隐私政策</Link>，也可以直接{" "}
+          <Link href="/contact/">联系我</Link> 或访问{" "}
+          <a href={RESUME_URL} target="_blank" rel="noopener noreferrer">
+            个人简历
+          </a>
+          ，邮件：{CONTACT_EMAIL}。
+        </p>
+      </section>
     </div>
   );
 }

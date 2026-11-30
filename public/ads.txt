@@ -1,0 +1,7 @@
+# ads.txt —— 广告系统授权文件（Google AdSense）
+#
+# 审核通过、拿到发布商 ID 后，把下面这行取消注释并替换 ca-pub-xxxxxxxxxxxxxxxx：
+# google.com, ca-pub-xxxxxxxxxxxxxxxx, DIRECT, f08c47fec0942fa0
+#
+# 注意：发布商 ID 必须与 AdSense 账户里显示的一致（形如 ca-pub-1234567890123456）。
+# 文件需放在网站根目录，且能被公网访问：https://www.feiyumdm.cn/ads.txt

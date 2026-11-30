@@ -771,6 +771,143 @@ footer.footer {
   color: var(--text-dim);
   font-size: 13px;
 }
+.footer-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.footer-links {
+  display: flex;
+  gap: 16px;
+}
+.footer-links a {
+  color: var(--text-dim);
+  text-decoration: none;
+}
+.footer-links a:hover {
+  color: var(--accent);
+}
+
+/* ===== 首页文案区块 ===== */
+.hero-sub {
+  margin-top: 10px !important;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.home-about {
+  margin-top: 44px;
+  padding: 22px 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.home-about h2 {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+.home-about p {
+  font-size: 14px;
+  line-height: 1.9;
+  color: #cdd4df;
+  margin: 0 0 10px;
+}
+.home-about p:last-child {
+  margin-bottom: 0;
+}
+.home-about a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.home-about a:hover {
+  text-decoration: underline;
+}
+
+/* ===== 内容页（关于 / 隐私 / 条款 / 联系） ===== */
+.prose {
+  max-width: 780px;
+  line-height: 1.95;
+  font-size: 15px;
+  color: #cdd4df;
+}
+.prose h1 {
+  font-size: 26px;
+  color: var(--text);
+  margin: 12px 0 6px;
+}
+.prose h2 {
+  font-size: 18px;
+  color: var(--text);
+  margin: 32px 0 12px;
+  padding-top: 4px;
+}
+.prose p {
+  margin: 0 0 14px;
+}
+.prose ul {
+  margin: 0 0 16px;
+  padding-left: 20px;
+}
+.prose li {
+  margin-bottom: 8px;
+}
+.prose a {
+  color: var(--accent);
+  text-decoration: none;
+  word-break: break-all;
+}
+.prose a:hover {
+  text-decoration: underline;
+}
+.prose code {
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 13px;
+}
+.muted {
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+/* ===== 键值信息列表 ===== */
+.info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+.info-list > div {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.info-list dt {
+  width: 92px;
+  flex-shrink: 0;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+.info-list dd {
+  margin: 0;
+  font-size: 14px;
+  word-break: break-all;
+}
+.info-list dd a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.info-list dd a:hover {
+  text-decoration: underline;
+}
 
 @media (max-width: 640px) {
   .grid {

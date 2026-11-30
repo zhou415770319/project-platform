@@ -148,3 +148,29 @@ git push -u origin main
 - **新增项目线上看不到**：确认执行了 `npm run build-data` 且提交了两个 `public/*` 文件并推到 main。
 - **导入数据报错**：需选择有效 JSON（数组，或 `{projects:[...]}`）。
 - **README 中的平台链接**：`公众号开放平台 / 知乎 / 小红书 / workbuddy` 为示例字段，请替换为真实链接。
+
+---
+
+## 9 接入 Google AdSense
+
+站点已按 AdSense 审核要求做了基础改造，接入只需两步：
+
+### 9.1 审核前准备（已完成的部分）
+
+- **静态可索引详情页**：`/projects/<id>/` 由 `generateStaticParams` 在构建时生成，每个项目有独立 `title / description / canonical / OG / JSON-LD`。
+- **信息页**：`/about/`、`/privacy/`（含 Google 与 Cookie 条款）、`/terms/`、`/contact/`。
+- **抓取文件**：`public/robots.txt`（放行 `Mediapartners-Google`，屏蔽 `/admin/`、`/login/`、`/project/`）、`public/sitemap.xml`（由 `npm run build-data` 自动生成）、`public/ads.txt`。
+- **禁索引页**：`/admin`、`/login`、`/project` 均输出 `noindex, nofollow`。
+
+### 9.2 拿到发布商 ID 后
+
+1. 编辑 `lib/site.ts`，把 `ADSENSE_CLIENT` 填成 `ca-pub-xxxxxxxxxxxxxxxx`（布局会自动注入 AdSense 脚本）。
+2. 编辑 `public/ads.txt`，取消注释并填入同一个发布商 ID：
+   ```
+   google.com, ca-pub-xxxxxxxxxxxxxxxx, DIRECT, f08c47fec0942fa0
+   ```
+3. 改 `lib/site.ts` 的 `CONTACT_EMAIL` 为**真实可用邮箱**（审核会验证联系方式）。
+4. `npm run build-data && npm run build` → 推送 main → EdgeOne 重新部署。
+5. Search Console 提交 `https://www.feiyumdm.cn/sitemap.xml`，确认索引页数量。
+
+> 审核通过后再加广告单元（`<ins class="adsbygoogle">`），不要在正文稀少的页面堆自动广告。

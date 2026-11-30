@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /login/
+Disallow: /project/
+
+# Google AdSense 广告抓取程序
+User-agent: Mediapartners-Google
+Allow: /
+
+Sitemap: https://www.feiyumdm.cn/sitemap.xml

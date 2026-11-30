@@ -1,9 +1,19 @@
 import Link from "next/link";
-import { STATUS_BADGE, STATUS_LABEL, type Project } from "@/types/project";
+import {
+  STATUS_BADGE,
+  STATUS_LABEL,
+  isPublicStatus,
+  type Project,
+} from "@/types/project";
 
 export default function ProjectCard({ project }: { project: Project }) {
+  // 公开项目走静态详情页（可被搜索引擎收录）；开发中项目仍走登录可见的查询页
+  const href = isPublicStatus(project.status)
+    ? `/projects/${encodeURIComponent(project.id)}/`
+    : `/project/?id=${encodeURIComponent(project.id)}`;
+
   return (
-    <Link href={`/project?id=${encodeURIComponent(project.id)}`} className="card">
+    <Link href={href} className="card">
       {project.cover ? (
         <div
           className="card-cover"
