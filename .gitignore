@@ -12,6 +12,8 @@
 # 明文项目数据（绝不提交，只存在于本地）
 /data/projects.raw.json
 
+# 注意：data/notes.raw.json 需要提交（文章是公开内容，CI 构建要读它）
+
 # 日志 / 系统
 *.log
 .DS_Store

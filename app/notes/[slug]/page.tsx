@@ -2,17 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ContentBlocks from "@/components/ContentBlocks";
-import { NOTES } from "@/data/notes";
+import { readingMinutes } from "@/lib/markdown";
+import { getNote, getNotes } from "@/lib/notes-server";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return NOTES.map((n) => ({ slug: n.slug }));
-}
-
-function findNote(slug: string) {
-  return NOTES.find((n) => n.slug === slug);
+  return getNotes().map((n) => ({ slug: n.slug }));
 }
 
 export function generateMetadata({
@@ -20,7 +17,7 @@ export function generateMetadata({
 }: {
   params: { slug: string };
 }): Metadata {
-  const n = findNote(params.slug);
+  const n = getNote(params.slug);
   if (!n) {
     return { title: "文章不存在", robots: { index: false, follow: false } };
   }
@@ -47,7 +44,7 @@ export function generateMetadata({
 }
 
 export default function NotePage({ params }: { params: { slug: string } }) {
-  const n = findNote(params.slug);
+  const n = getNote(params.slug);
   if (!n) notFound();
 
   const jsonLd = {
@@ -80,6 +77,9 @@ export default function NotePage({ params }: { params: { slug: string } }) {
           <time dateTime={n.date}>{n.date}</time>
           {" · "}
           {n.tags.join(" / ")}
+          {" · 约 "}
+          {readingMinutes(n.body)}
+          {" 分钟"}
         </p>
         <ContentBlocks blocks={n.blocks} />
       </article>

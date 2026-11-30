@@ -1,8 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import ContentBlocks from "@/components/ContentBlocks";
+import { parseMarkdown } from "@/lib/markdown";
 import { clearSession, getSession } from "@/lib/session";
+import type { NoteSource } from "@/types/content";
 import {
   STATUS_BADGE,
   STATUS_LABEL,
@@ -13,6 +16,20 @@ import {
 
 const STATUSES: ProjectStatus[] = ["INIT", "DEV", "MVP", "FULL_RELEASE"];
 const PLATFORMS = ["GitHub", "微信公众号", "知乎", "小红书", "网站", "其他"];
+
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
+function emptyNote(): NoteSource {
+  return {
+    slug: "",
+    title: "",
+    date: todayStr(),
+    summary: "",
+    tags: [],
+    show: true,
+    body: "",
+  };
+}
 
 function emptyForm(): Project {
   const now = new Date().toISOString();
@@ -64,9 +81,11 @@ export default function AdminPage() {
   const router = useRouter();
   const shotFileRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
+  const noteImportRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(true);
   const [authed, setAuthed] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [notes, setNotes] = useState<NoteSource[]>([]);
   const [importMsg, setImportMsg] = useState("");
 
   // 弹框
@@ -77,6 +96,21 @@ export default function AdminPage() {
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   // 截图上传处理中
   const [uploading, setUploading] = useState(false);
+
+  // 文章弹框
+  const [noteModalOpen, setNoteModalOpen] = useState(false);
+  const [noteEditing, setNoteEditing] = useState(false);
+  const [noteForm, setNoteForm] = useState<NoteSource>(emptyNote());
+  const [noteTagText, setNoteTagText] = useState("");
+  const [notePreview, setNotePreview] = useState(false);
+  const noteTags = useMemo(
+    () => noteTagText.split(/[,，、]/).map((t) => t.trim()).filter(Boolean),
+    [noteTagText]
+  );
+  const previewBlocks = useMemo(
+    () => (notePreview ? parseMarkdown(noteForm.body) : []),
+    [notePreview, noteForm.body]
+  );
 
   // 鉴权 + 加载全部数据
   useEffect(() => {
@@ -95,6 +129,21 @@ export default function AdminPage() {
       setProjects(
         [...pub, ...priv].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       );
+
+      try {
+        const notesRes = await fetch("/notes.json", { cache: "no-store" });
+        if (notesRes.ok) {
+          const list = (await notesRes.json()) as NoteSource[];
+          setNotes(
+            (Array.isArray(list) ? list : []).sort((a, b) =>
+              (b.date || "").localeCompare(a.date || "")
+            )
+          );
+        }
+      } catch {
+        /* 没有文章数据时忽略 */
+      }
+
       setLoading(false);
     })();
   }, [router]);
@@ -138,6 +187,104 @@ export default function AdminPage() {
     if (confirm("确定删除该项目？删除仅影响本地数据，未导出提交不会影响线上。")) {
       setProjects((list) => list.filter((p) => p.id !== id));
     }
+  };
+
+  // —— 文章：增 / 改 / 删 / 展示开关 ——
+  const openNoteAdd = () => {
+    setNoteEditing(false);
+    setNoteForm(emptyNote());
+    setNoteTagText("");
+    setNotePreview(false);
+    setNoteModalOpen(true);
+  };
+  const openNoteEdit = (n: NoteSource) => {
+    setNoteEditing(true);
+    setNoteForm({ ...n, tags: n.tags ?? [], show: n.show !== false });
+    setNoteTagText((n.tags ?? []).join("、"));
+    setNotePreview(false);
+    setNoteModalOpen(true);
+  };
+  const closeNoteModal = () => setNoteModalOpen(false);
+
+  const submitNote = (e: React.FormEvent) => {
+    e.preventDefault();
+    const slug = (noteForm.slug || "").trim() || "note-" + Date.now().toString(36);
+    if (!/^[a-z0-9-]+$/.test(slug)) {
+      alert("文章 slug 只能包含小写字母、数字和连字符（-）。");
+      return;
+    }
+    const dup = notes.some((n) => n.slug === slug && (!noteEditing || n.slug !== noteForm.slug));
+    if (dup) {
+      alert(`slug「${slug}」已被其他文章占用，请换一个。`);
+      return;
+    }
+    const next: NoteSource = {
+      ...noteForm,
+      slug,
+      title: noteForm.title.trim(),
+      summary: noteForm.summary.trim(),
+      date: noteForm.date || todayStr(),
+      tags: noteTags,
+      show: noteForm.show !== false,
+      body: noteForm.body,
+    };
+    if (noteEditing) {
+      setNotes((list) => list.map((n) => (n.slug === noteForm.slug ? next : n)));
+    } else {
+      setNotes((list) => [next, ...list]);
+    }
+    closeNoteModal();
+  };
+
+  const removeNote = (slug: string) => {
+    if (confirm(`确定删除文章「${slug}」？删除仅影响本地数据，未导出提交不会影响线上。`)) {
+      setNotes((list) => list.filter((n) => n.slug !== slug));
+    }
+  };
+
+  const toggleNoteShow = (slug: string) =>
+    setNotes((list) =>
+      list.map((n) => (n.slug === slug ? { ...n, show: n.show === false } : n))
+    );
+
+  const exportNotes = () => {
+    const blob = new Blob([JSON.stringify(notes, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "notes.raw.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const onImportNotes = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const raw = JSON.parse(reader.result as string);
+        const incoming: NoteSource[] = Array.isArray(raw) ? raw : (raw as any).notes ?? [];
+        if (incoming.length === 0) throw new Error("empty");
+        setNotes((list) => {
+          const map = new Map(list.map((n) => [n.slug, n]));
+          for (const n of incoming) {
+            if (!n || typeof n.slug !== "string" || !n.title) continue;
+            map.set(n.slug, { ...map.get(n.slug), ...n });
+          }
+          return [...map.values()].sort((a, b) =>
+            (b.date || "").localeCompare(a.date || "")
+          );
+        });
+        setImportMsg(`文章导入完成：共 ${incoming.length} 篇。记得导出并 build-data 上线。`);
+      } catch {
+        alert("导入失败：请选择有效的文章 JSON（数组，或 { notes: [...] }）。");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
   };
 
   // —— 截图：上传（并行处理、逐张即时显示）/ 删除 / 改名 / 手动URL ——
@@ -270,7 +417,7 @@ export default function AdminPage() {
   return (
     <div className="container">
       <div className="admin-toolbar">
-        <h1>项目管理后台</h1>
+        <h1>管理后台</h1>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <button className="btn-primary" onClick={openAdd}>
             ＋ 新增项目
@@ -322,6 +469,64 @@ export default function AdminPage() {
                   编辑
                 </button>
                 <button className="btn-danger" onClick={() => remove(p.id)}>
+                  删除
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* 文章管理 */}
+      <div className="section-title" style={{ marginTop: 34 }}>
+        <span>文章列表</span>
+        <span className="note">
+          {notes.length} 篇 · 展示 {notes.filter((n) => n.show !== false).length} 篇
+        </span>
+      </div>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
+        <button className="btn-primary" onClick={openNoteAdd}>
+          ＋ 新增文章
+        </button>
+        <button className="btn-secondary" onClick={() => noteImportRef.current?.click()}>
+          导入文章 JSON
+        </button>
+        <button className="btn-secondary" onClick={exportNotes}>
+          导出文章 JSON
+        </button>
+      </div>
+      <input
+        ref={noteImportRef}
+        type="file"
+        accept="application/json,.json"
+        style={{ display: "none" }}
+        onChange={onImportNotes}
+      />
+      {notes.length === 0 ? (
+        <div className="empty">暂无文章，点击「新增文章」开始写。</div>
+      ) : (
+        <div className="proj-list">
+          {notes.map((n) => (
+            <div className="proj-row" key={n.slug}>
+              <div className="proj-row-info">
+                <div className="proj-row-name">
+                  {n.title}
+                  <span className={n.show === false ? "badge badge-init" : "badge badge-full"}>
+                    {n.show === false ? "已隐藏" : "展示中"}
+                  </span>
+                </div>
+                <div className="proj-row-desc">
+                  {n.date} · /notes/{n.slug}/ · {(n.tags ?? []).join(" / ") || "无标签"}
+                </div>
+              </div>
+              <div className="proj-row-actions">
+                <button className="btn-secondary" onClick={() => toggleNoteShow(n.slug)}>
+                  {n.show === false ? "展示" : "隐藏"}
+                </button>
+                <button className="btn-secondary" onClick={() => openNoteEdit(n)}>
+                  编辑
+                </button>
+                <button className="btn-danger" onClick={() => removeNote(n.slug)}>
                   删除
                 </button>
               </div>
@@ -528,6 +733,132 @@ export default function AdminPage() {
         </div>
       )}
 
+      {/* 文章 新增 / 编辑 弹框 */}
+      {noteModalOpen && (
+        <div
+          className="modal-overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) closeNoteModal();
+          }}
+        >
+          <div className="modal modal-wide">
+            <div className="modal-header">
+              <h2>{noteEditing ? "编辑文章" : "新增文章"}</h2>
+              <button className="modal-close" onClick={closeNoteModal} aria-label="关闭">
+                ×
+              </button>
+            </div>
+            <form onSubmit={submitNote}>
+              <div className="modal-body">
+                <div className="form-grid">
+                  <div className="full">
+                    <label>标题 *</label>
+                    <input
+                      className="field"
+                      value={noteForm.title}
+                      onChange={(e) => setNoteForm((f) => ({ ...f, title: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label>slug（留空自动生成，只用小写字母/数字/-）</label>
+                    <input
+                      className="field"
+                      value={noteForm.slug}
+                      onChange={(e) => setNoteForm((f) => ({ ...f, slug: e.target.value }))}
+                      disabled={noteEditing}
+                      placeholder="如 quantum-computing-core-points"
+                    />
+                  </div>
+                  <div>
+                    <label>日期</label>
+                    <input
+                      className="field"
+                      type="date"
+                      value={noteForm.date}
+                      onChange={(e) => setNoteForm((f) => ({ ...f, date: e.target.value }))}
+                    />
+                  </div>
+                  <div className="full">
+                    <label>摘要 *（列表页与搜索结果里显示的一段话）</label>
+                    <textarea
+                      className="field"
+                      rows={2}
+                      value={noteForm.summary}
+                      onChange={(e) => setNoteForm((f) => ({ ...f, summary: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div className="full">
+                    <label>标签（用「、」或英文逗号分隔）</label>
+                    <input
+                      className="field"
+                      value={noteTagText}
+                      onChange={(e) => setNoteTagText(e.target.value)}
+                      placeholder="如 量子计算、Qiskit、算法"
+                    />
+                  </div>
+                  <div className="full">
+                    <label className="field-check">
+                      <input
+                        type="checkbox"
+                        checked={noteForm.show !== false}
+                        onChange={(e) => setNoteForm((f) => ({ ...f, show: e.target.checked }))}
+                      />
+                      在站内展示（取消则不出现在文章列表/首页/sitemap，也不生成页面）
+                    </label>
+                  </div>
+
+                  <div className="full">
+                    <label>
+                      正文（Markdown：<code>## 小标题</code>、<code>- 列表</code>、
+                      <code>1. 有序</code>、<code>``` 代码块</code>、<code>&gt; 引用</code>，空行分段）
+                    </label>
+                    <textarea
+                      className="field note-body"
+                      rows={16}
+                      value={noteForm.body}
+                      onChange={(e) => setNoteForm((f) => ({ ...f, body: e.target.value }))}
+                      placeholder={"先写一段开场，说明这篇解决什么问题。\n\n## 一、第一个小节\n\n正文段落……"}
+                    />
+                    <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10 }}>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => setNotePreview((v) => !v)}
+                      >
+                        {notePreview ? "收起预览" : "预览效果"}
+                      </button>
+                      <span className="hint">
+                        {noteForm.body.replace(/\s/g, "").length} 字 · 约{" "}
+                        {Math.max(1, Math.round(noteForm.body.replace(/\s/g, "").length / 400))} 分钟
+                      </span>
+                    </div>
+                    {notePreview && (
+                      <div className="note-preview prose">
+                        <h1>{noteForm.title || "（未填写标题）"}</h1>
+                        <p className="muted">
+                          {noteForm.date} · {noteTags.join(" / ")}
+                        </p>
+                        <ContentBlocks blocks={previewBlocks} />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn-secondary" onClick={closeNoteModal}>
+                  取消
+                </button>
+                <button type="submit" className="btn-primary">
+                  {noteEditing ? "保存修改" : "添加文章"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* 弹框内图片预览灯箱 */}
       {previewSrc && (
         <div className="lightbox" onClick={() => setPreviewSrc(null)}>
@@ -538,11 +869,22 @@ export default function AdminPage() {
 
       {/* 上线步骤说明 */}
       <div className="export-box">
-        <strong>上线步骤（新增/修改/导入项目后）</strong>
+        <strong>上线步骤（新增/修改/导入项目或文章后）</strong>
         <ol>
-          <li>点击 <b>导出数据 JSON</b>，把下载的 <code>projects.raw.json</code> 覆盖到项目根目录的 <code>data/projects.raw.json</code>（作为本地数据源）。</li>
-          <li>在项目根目录执行 <code>npm run build-data</code>，重新生成公开 JSON 与私密 JSON。</li>
-          <li>提交 <code>public/projects.public.json</code> 与 <code>public/projects.private.json</code> 到 Git 并推送到 <b>main</b> 分支。</li>
+          <li>
+            项目：点击 <b>导出数据 JSON</b>，把下载的 <code>projects.raw.json</code> 覆盖到
+            <code>data/projects.raw.json</code>。
+          </li>
+          <li>
+            文章：点击 <b>导出文章 JSON</b>，把下载的 <code>notes.raw.json</code> 覆盖到
+            <code>data/notes.raw.json</code>。
+          </li>
+          <li>
+            执行 <code>npm run build-data</code>：重新生成
+            <code>public/projects.public.json</code>、<code>public/projects.private.json</code>、
+            <code>public/notes.json</code> 与 <code>public/sitemap.xml</code>。
+          </li>
+          <li>提交 <code>data/</code> 源文件与 <code>public/</code> 产物到 Git 并推送到 <b>main</b> 分支。</li>
           <li>EdgeOne 检测到 main 分支更新后自动重新部署，线上即为最新内容。</li>
         </ol>
       </div>

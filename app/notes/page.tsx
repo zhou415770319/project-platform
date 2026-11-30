@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { NOTES } from "@/data/notes";
+import { readingMinutes } from "@/lib/markdown";
+import { getNotes } from "@/lib/notes-server";
 
 export const metadata: Metadata = {
   title: "技术文章",
   description:
-    "关于 Next.js 静态站点、飞书多维表格存储、大模型 BYOK 接入、RPA 自动化、模板化游戏生成与插件化架构的实践笔记。",
+    "关于 Next.js 静态站点、飞书多维表格存储、大模型 BYOK 接入、RPA 自动化、模板化游戏生成、插件化架构与量子计算的实践笔记。",
   alternates: { canonical: "/notes/" },
 };
 
-const sortedNotes = [...NOTES].sort((a, b) => b.date.localeCompare(a.date));
-
 export default function NotesPage() {
+  const notes = getNotes();
+
   return (
     <div className="container">
       <section className="hero">
@@ -23,11 +24,11 @@ export default function NotesPage() {
 
       <div className="section-title">
         <span>全部文章</span>
-        <span className="note">{sortedNotes.length} 篇</span>
+        <span className="note">{notes.length} 篇</span>
       </div>
 
       <div className="note-list">
-        {sortedNotes.map((n) => (
+        {notes.map((n) => (
           <Link key={n.slug} href={`/notes/${n.slug}/`} className="note-item">
             <div className="note-item-head">
               <h2>{n.title}</h2>
@@ -40,6 +41,7 @@ export default function NotesPage() {
                   {t}
                 </span>
               ))}
+              <span className="tag">约 {readingMinutes(n.body)} 分钟</span>
             </div>
           </Link>
         ))}

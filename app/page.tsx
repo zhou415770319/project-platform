@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PrivateProjects from "@/components/PrivateProjects";
 import ProjectCard from "@/components/ProjectCard";
-import { NOTES } from "@/data/notes";
+import { getNotes } from "@/lib/notes-server";
 import { getPublicProjects, sortProjects } from "@/lib/projects-server";
 import { CONTACT_EMAIL, RESUME_URL, SITE_DESC, SITE_NAME, SITE_URL } from "@/lib/site";
 import { STATUS_LABEL } from "@/types/project";
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   const projects = sortProjects(getPublicProjects());
-  const latestNotes = [...NOTES].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+  const latestNotes = getNotes().slice(0, 3);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -73,7 +73,7 @@ export default function HomePage() {
           <div className="section-title">
             <span>技术文章</span>
             <Link href="/notes/" className="note-more">
-              全部 {NOTES.length} 篇 →
+              全部 {getNotes().length} 篇 →
             </Link>
           </div>
           <div className="note-list">

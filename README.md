@@ -11,6 +11,7 @@
   - 登录管理员：查看**全部项目**（含立项、功能开发），并进入后台管理。
 - **账号加密**：管理员登录使用密码的 SHA-256 哈希校验，不存/不传明文密码（见 `lib/account.ts`）。
 - **后台管理**：新增/修改项目用弹框，列表内可编辑、删除；支持**导入数据**（把别的项目导出的 JSON 合并进来）与**导出数据**（同步/备份）。
+- **技术文章**：`/notes/` 栏目，列表 + 单篇详情（独立 URL、canonical、Article JSON-LD）；文章在**后台编写/编辑**，支持正文预览、标签、日期、以及每篇独立的**展示开关**。
 - **配套平台链路**（每个项目可配置）：开发工具(workbuddy)、技术文档(公众号开放平台)、源码(GitHub)、推广(知乎)、获客(小红书)。
 - **纯静态输出**：Next.js `output: "export"`，无需 Node 服务，适配 EdgeOne / 任意静态托管。
 
@@ -23,8 +24,11 @@ project-platform/
 ├── app/
 │   ├── page.tsx              # 首页项目列表（权限过滤）
 │   ├── login/page.tsx        # 登录页（账号哈希校验）
-│   ├── admin/page.tsx        # 后台管理（弹框增改 + 删除 + 导入/导出）
-│   └── project/page.tsx      # 项目详情页（读 ?id=）
+│   ├── admin/page.tsx        # 后台管理（项目 + 文章：弹框增改、删除、导入/导出）
+│   ├── notes/page.tsx        # 技术文章列表
+│   ├── notes/[slug]/page.tsx # 文章详情（SSG）
+│   ├── projects/[id]/page.tsx# 公开项目详情（SSG + 复盘）
+│   └── project/page.tsx      # 开发中项目详情（读 ?id=，需登录）
 ├── components/
 │   ├── Navbar.tsx            # 顶部导航（登录态）
 │   └── ProjectCard.tsx       # 项目卡片
@@ -33,13 +37,19 @@ project-platform/
 │   ├── account.ts            # 管理员账号哈希（提交）
 │   └── session.ts            # 浏览器登录态（localStorage）
 ├── types/project.ts          # 数据类型与权限判断
+├── types/content.ts          # 文章/内容块类型
+├── lib/markdown.ts           # 极简 Markdown 解析（正文结构化，无第三方依赖）
+├── lib/notes-server.ts       # 构建期读取文章数据源
 ├── scripts/
-│   └── build-data.ts         # 明文数据 → 公开JSON + 私密JSON
+│   └── build-data.ts         # 明文数据 → 公开JSON + 私密JSON + 文章JSON + sitemap
 ├── data/
-│   └── projects.raw.json     # ⚠️ 明文数据源（gitignore，不提交）
+│   ├── projects.raw.json     # ⚠️ 项目明文数据源（gitignore）
+│   └── notes.raw.json        # ⚠️ 文章明文数据源（gitignore）
 ├── public/
 │   ├── projects.public.json  # ✅ 公开展示项目（MVP/完整版），提交
-│   └── projects.private.json # ✅ 登录可见项目（立项/开发中），提交
+│   ├── projects.private.json # ✅ 登录可见项目（立项/开发中），提交
+│   ├── notes.json            # ✅ 全部文章（后台读取用）
+│   └── sitemap.xml           # ✅ 自动生成
 └── README.md
 ```
 

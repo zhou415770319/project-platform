@@ -1037,6 +1037,32 @@ footer.footer {
   margin: 0 0 18px;
 }
 
+/* ===== 文章编辑（后台） ===== */
+.modal.modal-wide {
+  width: 1040px;
+  max-width: 96vw;
+}
+.note-body {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.75;
+  min-height: 320px;
+  resize: vertical;
+}
+.note-preview {
+  margin-top: 14px;
+  padding: 18px 20px;
+  max-height: 420px;
+  overflow-y: auto;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--bg-soft);
+}
+.note-preview h1 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+
 @media (max-width: 640px) {
   .grid {
     grid-template-columns: 1fr;
