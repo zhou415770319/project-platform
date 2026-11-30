@@ -5,7 +5,7 @@
   "description": "个人项目展示平台：Next.js 静态导出 + JSON 加密 + 登录可见私密项目，部署到腾讯 EdgeOne",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run build-data && next build",
     "start": "next start",
     "build-data": "tsx scripts/build-data.ts",
     "deploy": "npm run build-data && npm run build"

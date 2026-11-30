@@ -8,6 +8,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { NOTES } from "../data/notes";
 import { isPublicStatus, type Project } from "../types/project";
 import { SITE_URL } from "../lib/site";
 
@@ -39,6 +40,7 @@ fs.writeFileSync(privateOut, JSON.stringify(priv, null, 2), "utf-8");
 const today = new Date().toISOString().slice(0, 10);
 const staticPages: { loc: string; lastmod: string; priority: string }[] = [
   { loc: "/", lastmod: today, priority: "1.0" },
+  { loc: "/notes/", lastmod: today, priority: "0.8" },
   { loc: "/about/", lastmod: today, priority: "0.7" },
   { loc: "/contact/", lastmod: today, priority: "0.6" },
   { loc: "/privacy/", lastmod: today, priority: "0.4" },
@@ -49,7 +51,12 @@ const projectPages = pub.map((p) => ({
   lastmod: (p.updatedAt || today).slice(0, 10),
   priority: "0.8",
 }));
-const entries = [...staticPages, ...projectPages];
+const notePages = NOTES.map((n) => ({
+  loc: `/notes/${n.slug}/`,
+  lastmod: n.date,
+  priority: "0.7",
+}));
+const entries = [...staticPages, ...projectPages, ...notePages];
 
 const xml =
   `<?xml version="1.0" encoding="UTF-8"?>\n` +

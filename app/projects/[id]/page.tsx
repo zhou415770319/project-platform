@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ContentBlocks from "@/components/ContentBlocks";
 import ProjectGallery from "@/components/ProjectGallery";
+import { CASE_STUDIES } from "@/data/case-studies";
 import { getPublicProjects } from "@/lib/projects-server";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import {
@@ -101,6 +103,16 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
         <ProjectGallery cover={p.cover} name={p.name} screenshots={p.screenshots} />
 
         <div className="detail-desc">{p.description}</div>
+
+        {CASE_STUDIES[p.id] && (
+          <section className="case-study">
+            <h2>开发复盘</h2>
+            <p className="case-lead">{CASE_STUDIES[p.id].summary}</p>
+            <div className="prose">
+              <ContentBlocks blocks={CASE_STUDIES[p.id].blocks} />
+            </div>
+          </section>
+        )}
 
         <div className="link-block">
           <h3>项目信息</h3>
