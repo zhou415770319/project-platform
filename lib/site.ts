@@ -4,8 +4,8 @@ export const SITE_NAME = "我的项目作品集";
 export const SITE_DESC =
   "个人项目作品集与技术实践站：完整记录每个项目的背景、技术选型、开发过程、进度与后续计划，并附源码、文档与截图。";
 
-/** 联系方式（AdSense 审核会看这个邮箱是否可用，务必替换为真实收件邮箱） */
-export const CONTACT_EMAIL = "contact@feiyumdm.cn";
+/** 联系方式（AdSense 审核会验证此邮箱是否可用） */
+export const CONTACT_EMAIL = "zhou415770319@163.com";
 
 /** 简历站 */
 export const RESUME_URL = "https://resume.feiyumdm.cn/";
