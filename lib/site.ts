@@ -19,3 +19,11 @@ export const GITHUB_URL = "https://github.com/zhou415770319";
  * 留空则完全不加载任何 Google 脚本（审核前保持空即可）。
  */
 export const ADSENSE_CLIENT = "";
+
+/**
+ * 百度搜索资源平台的文件/标签验证码。
+ * 在 ziyuan.baidu.com 添加站点后选择「HTML 标签验证」，把
+ * <meta name="baidu-site-verification" content="codeva-XXXXXX" /> 里的 content 填到这里，
+ * 整站会自动注入该 meta。留空则不注入。
+ */
+export const BAIDU_SITE_VERIFICATION = "";

@@ -6,4 +6,4 @@
  * 但请务必使用足够强、不易被离线爆破的密码。
  */
 export const ADMIN_HASH =
-  "c6a5f107828ff6e4b646660ee865db6d300253485cddeaf527f8f4521f9e3637";
+  "f9aaa3f1a3ce2a49aa6fcc10da1307b66018510348951b0622c9b6d8de4c4da8";

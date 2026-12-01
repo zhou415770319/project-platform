@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
-import { ADSENSE_CLIENT, SITE_DESC, SITE_NAME, SITE_URL } from "@/lib/site";
+import { ADSENSE_CLIENT, BAIDU_SITE_VERIFICATION, SITE_DESC, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -42,6 +42,10 @@ export const metadata: Metadata = {
     description: SITE_DESC,
   },
   formatDetection: { telephone: false, email: false, address: false },
+  // 百度站点验证：填了 BAIDU_SITE_VERIFICATION 才注入 meta
+  verification: BAIDU_SITE_VERIFICATION
+    ? { other: { "baidu-site-verification": BAIDU_SITE_VERIFICATION } }
+    : undefined,
 };
 
 export default function RootLayout({
