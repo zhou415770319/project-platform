@@ -26,4 +26,4 @@ export const ADSENSE_CLIENT = "";
  * <meta name="baidu-site-verification" content="codeva-XXXXXX" /> 里的 content 填到这里，
  * 整站会自动注入该 meta。留空则不注入。
  */
-export const BAIDU_SITE_VERIFICATION = "";
+export const BAIDU_SITE_VERIFICATION = "codeva-gn366fzZSI";
