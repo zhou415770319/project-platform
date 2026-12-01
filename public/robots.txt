@@ -8,4 +8,11 @@ Disallow: /project/
 User-agent: Mediapartners-Google
 Allow: /
 
+# 百度
+User-agent: Baiduspider
+Allow: /
+Disallow: /admin/
+Disallow: /login/
+Disallow: /project/
+
 Sitemap: https://www.feiyumdm.cn/sitemap.xml
