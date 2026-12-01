@@ -1,5 +1,7 @@
 # 个人项目展示平台
 
+在线站点：**https://www.feiyumdm.cn** · 技术文章：**https://www.feiyumdm.cn/notes/** · 个人简历：https://resume.feiyumdm.cn/
+
 一个部署在 **腾讯 EdgeOne** 上的个人项目作品集平台。源码托管在 GitHub，支持后台管理项目信息，通过「登录可见」控制开发中项目对访客的展示。
 
 ## 1 功能特性
